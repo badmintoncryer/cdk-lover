@@ -41,6 +41,13 @@ require('./apps/webapp/server.js');
 function buildWebapp(outputDir: string, allowedOriginHost: string) {
   const webapp = join(repoRoot, 'apps', 'webapp');
   const pkg = mkdtempSync(join(tmpdir(), 'cdk-lover-webapp-'));
+  // The asset hash skips node_modules, so a checkout that pulled a lockfile bump without
+  // reinstalling would ship the old dependencies (production ran Next.js 16.4.3 after the lockfile
+  // moved to 16.4.6).
+  execFileSync('pnpm', ['install', '--frozen-lockfile'], {
+    cwd: repoRoot,
+    stdio: ['ignore', process.stderr, process.stderr],
+  });
   execFileSync('pnpm', ['exec', 'next', 'build'], {
     cwd: webapp,
     stdio: ['ignore', process.stderr, process.stderr],
@@ -121,7 +128,7 @@ export class Webapp extends Construct {
       bundling: {
         // Part of the asset hash (the source hash does not see buildWebapp, which lives in apps/cdk).
         // ALLOWED_ORIGIN_HOST is baked into next.config; bump PACKAGE_FORMAT when buildWebapp changes.
-        environment: { ALLOWED_ORIGIN_HOST: allowedOriginHost, PACKAGE_FORMAT: 'zip-symlinks-1' },
+        environment: { ALLOWED_ORIGIN_HOST: allowedOriginHost, PACKAGE_FORMAT: 'zip-symlinks-2' },
         // Never used: the local build below always runs or throws.
         image: DockerImage.fromRegistry('public.ecr.aws/docker/library/node:24'),
         local: {
