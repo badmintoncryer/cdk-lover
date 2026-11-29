@@ -105,8 +105,8 @@ export function Architecture({ lang }: { lang: Lang }) {
           <img
             src={src}
             alt={c.diagramAlt}
-            width={1220}
-            height={640}
+            width={1200}
+            height={565}
             className="h-auto w-full min-w-[720px] rounded-lg border"
           />
         </a>
