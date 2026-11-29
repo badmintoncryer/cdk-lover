@@ -10,7 +10,7 @@ const copy = {
     title: 'How this site is built',
     lead: 'A serverless Next.js app on AWS, deployed with the AWS CDK. No servers or VPC to keep running, so it costs about $1.20 a month while nobody is using it.',
     diagramAlt:
-      'Architecture diagram: browsers, the screen and AI assistants reach CloudFront, which calls a Lambda Web Function in us-west-2 that uses Aurora DSQL, Amazon Bedrock, AppSync Events and Secrets Manager.',
+      'Architecture diagram: browsers (board, people and screen) and AI agents reach CloudFront, which calls a Lambda Web Function in us-west-2 that uses Aurora DSQL, Amazon Bedrock, AppSync Events and Secrets Manager.',
     enlarge: 'Open the diagram full size',
     flowTitle: 'What happens when you post',
     flow: [
@@ -47,7 +47,7 @@ const copy = {
     title: 'このサイトの構成',
     lead: 'AWS CDK でデプロイした、サーバーレスの Next.js アプリです。常時動くサーバーや VPC はなく、誰も使っていないときのコストは月 1.2 ドルほどです。',
     diagramAlt:
-      '構成図: ブラウザ・スクリーン・AI アシスタントが CloudFront を経由して us-west-2 の Lambda Web Function を呼び、Aurora DSQL・Amazon Bedrock・AppSync Events・Secrets Manager を使う。',
+      '構成図: ブラウザ（ボード・参加者・スクリーン）と AI エージェントが CloudFront を経由して us-west-2 の Lambda Web Function を呼び、Aurora DSQL・Amazon Bedrock・AppSync Events・Secrets Manager を使う。',
     enlarge: '図を原寸で開く',
     flowTitle: '投稿すると何が起きるか',
     flow: [
@@ -105,8 +105,8 @@ export function Architecture({ lang }: { lang: Lang }) {
           <img
             src={src}
             alt={c.diagramAlt}
-            width={1220}
-            height={640}
+            width={1200}
+            height={565}
             className="h-auto w-full min-w-[720px] rounded-lg border"
           />
         </a>
