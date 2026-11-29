@@ -10,6 +10,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import * as admin from '@/lib/core/admin';
 import { CoreError } from '@/lib/core/errors';
+import { LEGACY_MAX_BODY, MAX_BODY } from '@/lib/limits';
 import * as participant from '@/lib/core/participant';
 import { getSession, listOpinions, listProfiles, listSessions, type OpinionView } from '@/lib/data';
 import { CATEGORIES } from '@/lib/i18n';
@@ -122,10 +123,10 @@ function registerParticipantTools(server: McpServer, p: participant.Participant)
     'post_opinion',
     {
       title: 'Post feedback',
-      description: `Posts one piece of feedback to the CDK team (one thought per post, at most ${participant.MAX_BODY} characters, Japanese or English). It is shown anonymously and auto-translated. Category: ${CATEGORY_HELP}.`,
+      description: `Posts one piece of feedback to the CDK team (one thought per post, at most ${MAX_BODY} characters, Japanese or English). It is shown anonymously and auto-translated. Category: ${CATEGORY_HELP}.`,
       inputSchema: {
         category: z.enum(CATEGORIES),
-        body: z.string().min(1).max(participant.MAX_BODY),
+        body: z.string().min(1).max(MAX_BODY),
       },
       annotations: WRITE,
     },
@@ -139,11 +140,11 @@ function registerParticipantTools(server: McpServer, p: participant.Participant)
     'update_opinion',
     {
       title: 'Edit your feedback',
-      description: 'Edits one of your own posts. The text is translated again if it changed.',
+      description: `Edits one of your own posts (at most ${MAX_BODY} characters; an older, longer post may keep its length). The text is translated again if it changed.`,
       inputSchema: {
         opinion_id: z.string().uuid(),
         category: z.enum(CATEGORIES),
-        body: z.string().min(1).max(participant.MAX_BODY),
+        body: z.string().min(1).max(LEGACY_MAX_BODY),
       },
       annotations: WRITE,
     },

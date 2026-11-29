@@ -18,6 +18,7 @@ import {
   type SessionRow,
 } from '@/lib/data';
 import { notifySession } from '@/lib/events';
+import { LEGACY_MAX_BODY, MAX_BODY, maxEditBody } from '@/lib/limits';
 import { CATEGORIES } from '@/lib/i18n';
 import { normalizeProfileUrl } from '@/lib/profile';
 import { coreError } from './errors';
@@ -30,7 +31,6 @@ export const MAX_OPINIONS_PER_PERSON = 60;
 const MAX_OPINIONS_PER_SESSION = Number(process.env.MAX_OPINIONS_PER_SESSION) || 1500;
 /** Translation calls per session, posts and edits together (Nova Lite: roughly $0.0003 each). */
 const MAX_TRANSLATIONS_PER_SESSION = Number(process.env.MAX_TRANSLATIONS_PER_SESSION) || 3000;
-export const MAX_BODY = 400;
 
 /** A participant of one session, identified by the per-purpose keys of their anonymous id. */
 export type Participant = {
@@ -104,7 +104,8 @@ export async function createOpinion(p: Participant, input: z.infer<typeof opinio
 export const opinionUpdateInput = z.object({
   opinionId: z.string().uuid(),
   category: z.enum(CATEGORIES),
-  body: z.string().trim().min(1).max(MAX_BODY),
+  // Older posts may be up to the old cap; the real per-post bound is checked against the saved body.
+  body: z.string().trim().min(1).max(LEGACY_MAX_BODY),
 });
 
 export async function updateOpinion(p: Participant, input: z.infer<typeof opinionUpdateInput>) {
@@ -114,6 +115,7 @@ export async function updateOpinion(p: Participant, input: z.infer<typeof opinio
   const where = and(eq(opinions.id, opinionId), eq(opinions.sessionId, sessionId), eq(opinions.authorKey, p.authorKey));
   const existing = await db.query.opinions.findFirst({ where });
   if (!existing) throw coreError('not found');
+  if (body.length > maxEditBody(existing.body)) throw coreError('invalid');
   // Reuse the saved translation only when there is one; an untranslated post gets another try.
   const tr =
     existing.body === body && !isUntranslated(existing)

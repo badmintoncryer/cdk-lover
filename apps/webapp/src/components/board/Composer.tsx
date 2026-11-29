@@ -10,10 +10,11 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/input';
 import { PublicNotice } from '@/components/PublicNotice';
 import { CATEGORIES, categoryLabel, t, type Category, type Lang } from '@/lib/i18n';
+import { MAX_BODY } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 import { CATEGORY_SELECTED, CategoryDot } from './categories';
 
-const MAX = 400;
+const MAX = MAX_BODY;
 
 export function Composer({ lang, sessionId, firstLove }: { lang: Lang; sessionId: string; firstLove: boolean }) {
   const router = useRouter();
@@ -84,8 +85,8 @@ export function Composer({ lang, sessionId, firstLove }: { lang: Lang; sessionId
             className={cn(
               'ml-auto text-xs tabular-nums sm:inline',
               // Phones have no room to spare, so the counter only appears once the limit is in sight.
-              body.length > MAX - 100 ? 'inline' : 'hidden',
-              body.length > MAX - 40 ? 'text-rose-600' : 'text-muted-foreground',
+              body.length > MAX - 50 ? 'inline' : 'hidden',
+              body.length > MAX - 20 ? 'text-rose-600' : 'text-muted-foreground',
             )}
           >
             {body.length}/{MAX}
