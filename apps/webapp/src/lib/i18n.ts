@@ -101,6 +101,8 @@ const dict = {
   madeBy: { ja: 'Made by', en: 'Made by' },
   organizer: { ja: '主催者', en: 'Organizer' },
   fresh: { ja: '新着', en: 'New' },
+  readMore: { ja: '全文を表示', en: 'Show all' },
+  readLess: { ja: '閉じる', en: 'Show less' },
   noSummary: { ja: 'まだ AI まとめはありません', en: 'No summary yet' },
   mcpTitle: { ja: 'AI から使う (MCP)', en: 'Use from AI (MCP)' },
   mcpHint: {

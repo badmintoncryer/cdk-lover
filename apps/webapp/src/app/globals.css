@@ -166,3 +166,11 @@ html:has([data-screen]),
 html:has([data-screen]) body {
   background: #0f1013;
 }
+
+/* LaneWall sizes its font with every screen note clamped, so an opened note does not shrink the rest. */
+[data-fitting] [data-note-text] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
