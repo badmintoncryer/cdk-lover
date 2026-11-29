@@ -3,12 +3,21 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { useEventBus } from '@/hooks/use-event-bus';
+import type { EventBusConfig } from '@/lib/event-bus-config';
 
 /**
  * Re-renders the server components when anything in the session changes. WebSocket events give
  * near-instant updates; the interval poll covers dropped connections on venue Wi-Fi.
  */
-export function LiveRefresh({ sessionId, pollMs = 10_000 }: { sessionId: string; pollMs?: number }) {
+export function LiveRefresh({
+  sessionId,
+  bus,
+  pollMs = 10_000,
+}: {
+  sessionId: string;
+  bus?: EventBusConfig;
+  pollMs?: number;
+}) {
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -28,7 +37,7 @@ export function LiveRefresh({ sessionId, pollMs = 10_000 }: { sessionId: string;
     );
   }, [router]);
 
-  useEventBus({ channelName: `public/session-${sessionId}`, onReceived: refresh });
+  useEventBus({ bus, channelName: `public/session-${sessionId}`, onReceived: refresh });
 
   useEffect(() => {
     const id = setInterval(() => {

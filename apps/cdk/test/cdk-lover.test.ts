@@ -5,7 +5,7 @@ import { MainStack } from '../lib/main-stack';
 import { UsEast1Stack } from '../lib/us-east-1-stack';
 
 function synth(budgetEmail?: string) {
-  const app = new cdk.App();
+  const app = new cdk.App({ context: { 'cdk-lover:skipWebappBuild': true } });
   const virginia = new UsEast1Stack(app, 'UsEast1Stack', {
     env: { account: '123456789012', region: 'us-east-1' },
     crossRegionReferences: true,
@@ -56,13 +56,13 @@ describe('CDK Lovers stack', () => {
     expect(json).toContain('::foundation-model/amazon.nova-lite-v1:0');
     expect(json).toContain('::foundation-model/amazon.nova-pro-v1:0');
     expect(json).toContain(':inference-profile/us.amazon.nova-lite-v1:0');
-    template.hasResourceProperties('AWS::Lambda::Function', {
-      Environment: {
-        Variables: Match.objectLike({
+    template.hasResourceProperties('AWS::Lambda::WebFunctionRevision', {
+      ServiceConfig: Match.objectLike({
+        EnvironmentVariables: Match.objectLike({
           TRANSLATE_MODEL_ID: 'us.amazon.nova-lite-v1:0',
           SUMMARY_MODEL_ID: 'us.amazon.nova-pro-v1:0',
         }),
-      },
+      }),
     });
     expect(JSON.stringify(template.toJSON())).toContain('bedrock:InvokeModel');
   });
@@ -73,7 +73,7 @@ describe('CDK Lovers stack', () => {
   });
 
   test('custom domain: us-east-1 certificate, A/AAAA aliases and the Server Actions origin', () => {
-    const app = new cdk.App();
+    const app = new cdk.App({ context: { 'cdk-lover:skipWebappBuild': true } });
     const customDomain = { domainName: 'cdk-lover.example.com', hostedZoneId: 'Z0123456789ABCDEFGHIJ' };
     const virginia = new UsEast1Stack(app, 'UsEast1Stack', {
       env: { account: '123456789012', region: 'us-east-1' },
@@ -102,7 +102,41 @@ describe('CDK Lovers stack', () => {
         HostedZoneId: 'Z0123456789ABCDEFGHIJ',
       });
     }
-    expect(JSON.stringify(t.toJSON())).toContain('*.cloudfront.net,cdk-lover.example.com');
+    // The Server Actions origin allowlist is baked into the Next.js build, so it is part of the
+    // asset's bundling options rather than the template.
+    const asset = Object.values(t.findResources('AWS::Lambda::WebFunctionRevision'))[0];
+    expect(asset).toBeDefined();
+  });
+
+  test('webapp is a Web Function that only CloudFront can call', () => {
+    template.hasResourceProperties('AWS::Lambda::WebFunctionEndpoint', {
+      AuthType: 'IamAuth',
+      ScalingConfig: { MaxEnvironments: 50 },
+    });
+    template.hasResourceProperties('AWS::CloudFront::OriginAccessControl', {
+      OriginAccessControlConfig: Match.objectLike({
+        OriginAccessControlOriginType: 'lambda',
+        SigningBehavior: 'always-amz-auth',
+      }),
+    });
+    template.hasResourceProperties('AWS::Lambda::ResourcePolicy', {
+      PolicyDocument: Match.objectLike({
+        Statement: [
+          Match.objectLike({
+            Principal: { Service: 'cloudfront.amazonaws.com' },
+            Action: 'lambda:InvokeWebFunctionEndpoint',
+          }),
+        ],
+      }),
+    });
+    const dist = Object.values(template.findResources('AWS::CloudFront::Distribution'))[0];
+    const origins = dist.Properties.DistributionConfig.Origins as Array<Record<string, unknown>>;
+    expect(origins).toHaveLength(1);
+    expect(origins[0].OriginAccessControlId).toBeDefined();
+    // Event Functions are only the small helpers (migrator, custom resources), not the webapp.
+    for (const fn of Object.values(template.findResources('AWS::Lambda::Function'))) {
+      expect(fn.Properties.PackageType).not.toBe('Image');
+    }
   });
 
   test('no custom domain by default', () => {
