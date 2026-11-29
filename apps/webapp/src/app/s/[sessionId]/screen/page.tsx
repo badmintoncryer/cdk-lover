@@ -9,6 +9,7 @@ import { eventBusConfig } from '@/lib/event-bus-config';
 import { Markdown } from '@/components/Markdown';
 import { Logo } from '@/components/SiteHeader';
 import { LaneWall } from '@/components/board/LaneWall';
+import { ScreenNoteText } from '@/components/board/ScreenNoteText';
 import { CATEGORY_STYLE, CategoryDot } from '@/components/board/categories';
 import { getSession, listOpinions, type OpinionView } from '@/lib/data';
 import { CATEGORIES, categoryLabel, isLang, t, type Lang } from '@/lib/i18n';
@@ -173,15 +174,14 @@ function Note({ o, lang }: { o: OpinionView; lang: Lang }) {
           {o.votes}
         </span>
       )}
-      {/* Four lines at most, so a few long posts cannot push the rest of the column off screen. */}
-      <p className="line-clamp-4 leading-snug whitespace-pre-wrap wrap-anywhere">
+      <ScreenNoteText moreLabel={t(lang, 'readMore')} lessLabel={t(lang, 'readLess')}>
         {fresh && (
           <span className="mr-[0.4em] align-[0.1em] text-[0.65em] font-semibold text-brand-ink uppercase">
             {t(lang, 'fresh')}
           </span>
         )}
         {lang === 'ja' ? o.bodyJa : o.bodyEn}
-      </p>
+      </ScreenNoteText>
     </article>
   );
 }

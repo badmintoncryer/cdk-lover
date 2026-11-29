@@ -26,6 +26,17 @@ export function LaneWall({ lanes, className }: { lanes: Lane[]; className?: stri
     const bodies = () => [...el.querySelectorAll<HTMLElement>('[data-lane-body]')];
 
     const fit = () => {
+      // Size the wall as if every note were clamped, so opening one long note scrolls its lane
+      // instead of shrinking every other note on the screen.
+      el.setAttribute('data-fitting', '');
+      try {
+        fitSize();
+      } finally {
+        el.removeAttribute('data-fitting');
+      }
+      edges();
+    };
+    const fitSize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
       // Capped near the old fixed card text (~24px at 1080p): a sparse board blown up to fill the
@@ -37,7 +48,7 @@ export function LaneWall({ lanes, className }: { lanes: Lane[]; className?: stri
         el.style.fontSize = `${px}px`;
         return bodies().some((b) => b.scrollHeight > b.clientHeight + 1);
       };
-      if (!overflows(max)) return edges();
+      if (!overflows(max)) return;
       let lo = min;
       let hi = max;
       for (let i = 0; i < 9; i++) {
@@ -46,7 +57,6 @@ export function LaneWall({ lanes, className }: { lanes: Lane[]; className?: stri
         else lo = mid;
       }
       el.style.fontSize = `${lo}px`;
-      edges();
     };
     // Fade the bottom of a lane while more notes wait below, so it reads as scrollable.
     const edges = () => {
