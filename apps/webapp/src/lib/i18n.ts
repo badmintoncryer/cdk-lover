@@ -103,12 +103,22 @@ const dict = {
   noSummary: { ja: 'まだ AI まとめはありません', en: 'No summary yet' },
   mcpTitle: { ja: 'AI から使う (MCP)', en: 'Use from AI (MCP)' },
   mcpHint: {
-    ja: 'Claude などの AI アシスタントから、意見の投稿・閲覧やプロフィール登録ができます。画面と同じあなたとして扱われます。',
-    en: 'Post and read feedback or update your profile from Claude or another AI assistant. It acts as you, same as this browser.',
+    ja: 'Claude・Kiro・Codex などの AI アシスタントから、意見の投稿・閲覧やプロフィール登録ができます。画面と同じあなたとして扱われます。',
+    en: 'Post and read feedback or update your profile from Claude, Kiro, Codex or another AI assistant. It acts as you, same as this browser.',
   },
   mcpIssue: { ja: '接続 URL を発行', en: 'Get my connection URL' },
   mcpUrl: { ja: 'コネクタ URL (claude.ai / Claude Desktop)', en: 'Connector URL (claude.ai / Claude Desktop)' },
   mcpCli: { ja: 'Claude Code', en: 'Claude Code' },
+  mcpKiroCli: { ja: 'Kiro CLI', en: 'Kiro CLI' },
+  mcpKiroJson: {
+    ja: 'Kiro IDE: ~/.kiro/settings/mcp.json (既存の mcpServers に追記)',
+    en: 'Kiro IDE: ~/.kiro/settings/mcp.json (merge into existing mcpServers)',
+  },
+  mcpCodexCli: { ja: 'Codex CLI', en: 'Codex CLI' },
+  mcpCodexToml: {
+    ja: '~/.codex/config.toml (CLI・IDE 拡張・アプリで共通)',
+    en: '~/.codex/config.toml (shared by the CLI, IDE extension and app)',
+  },
   mcpWarn: {
     ja: 'この URL はあなた専用の鍵です。人に渡さないでください。14 日で失効します。',
     en: 'This URL is your personal key. Do not share it. It expires in 14 days.',
