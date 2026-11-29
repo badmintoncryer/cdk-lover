@@ -12,6 +12,7 @@ AWS re:Invent のコミュニティセッション「CDK Lovers」専用の Web 
 | 参加者     | `/s/<id>/people` | 名前・ひとこと・LinkedIn / X / GitHub のカード一覧（回ごと）                                                                             |
 | スクリーン | `/s/<id>/screen` | 投影用。カテゴリ別・+1 順、参加用 QR、AI まとめ。`?lang=ja` で日本語表示。スマホの横向きでも見られる                                                                 |
 | 管理       | `/admin`         | 回の作成、パスフレーズ設定、受付の開始/終了、AI まとめ実行、レポート出力（Markdown / CSV）、削除                           |
+| 構成       | `/s/<id>/architecture` | このサイトの構成図（日英）。参加者向けの参考資料                                                                                   |
 | MCP        | `/api/mcp`       | 画面を開かずに AI アシスタントから操作するための MCP サーバー（下記）                                                                    |
 
 - 意見は匿名で表示します。ブラウザごとのランダム ID のハッシュだけを保存し、用途（意見 / +1 / プロフィール）ごとに salt を変えているので、意見とプロフィールは紐づきません。
@@ -19,12 +20,56 @@ AWS re:Invent のコミュニティセッション「CDK Lovers」専用の Web 
 
 ## 構成
 
-- Next.js (App Router) on Lambda Web Functions + CloudFront（OAC）
-- Aurora DSQL + Drizzle ORM（`cdk destroy` で削除されるよう `RemovalPolicy.DESTROY`）
+アプリ内の「構成 / Architecture」タブ（`/s/<id>/architecture`）でも、同じ内容を日英で見られます。
+
+```mermaid
+flowchart LR
+  subgraph Clients["利用者"]
+    Browser["ブラウザ<br/>ボード・参加者一覧"]
+    Screen["スクリーン<br/>プロジェクター / 横向きスマホ"]
+    AI["AI アシスタント<br/>Claude・Kiro・Codex"]
+  end
+
+  subgraph Global["グローバル"]
+    R53["Route 53<br/>cdk-lovers.appnao.com"]
+    CF["CloudFront<br/>OAC（SigV4）"]
+  end
+
+  subgraph East["us-east-1 · CdkLoverUsEast1Stack"]
+    ACM["ACM 証明書"]
+  end
+
+  subgraph West["us-west-2 · CdkLoverStack"]
+    WF["Lambda Web Function<br/>Next.js（standalone）<br/>画面・Server Actions・/api/mcp"]
+    DSQL[("Aurora DSQL")]
+    BR["Amazon Bedrock<br/>Nova Lite 翻訳 / Nova Pro まとめ"]
+    EV["AppSync Events"]
+    SM["Secrets Manager"]
+    MIG["DSQL マイグレーション<br/>（Trigger + Lambda）"]
+  end
+
+  Browser & Screen -->|HTTPS| R53 --> CF
+  AI -->|"MCP（Streamable HTTP）"| CF
+  ACM -. 証明書 .-> CF
+  CF -->|"IAM 認証エンドポイント"| WF
+  WF --> DSQL
+  WF --> BR
+  WF --> SM
+  WF -->|"発行（IAM）"| EV
+  EV -.->|"WebSocket 購読（API キー）"| Browser & Screen
+  MIG --> DSQL
+```
+
+- Next.js (App Router) を Lambda Web Function で動かし、CloudFront から OAC（origin type `lambda`、SigV4 署名）で IAM 認証のエンドポイントを呼びます。Web Function は 1 つの環境が同時に多くのリクエストをさばくので、30 人以上が一斉にアクセスしてもスロットリングされません。CDK の L2 はまだないので、`CfnWebFunction` / `CfnWebFunctionRevision` / `CfnWebFunctionEndpoint` の L1 で書いています（`apps/cdk/lib/constructs/webapp.ts`）
+- `/_next/static/*` だけ CloudFront でキャッシュし、それ以外はキャッシュしません
+- Aurora DSQL + Drizzle ORM（`cdk destroy` で削除されるよう `RemovalPolicy.DESTROY`）。マイグレーションはデプロイ時に Trigger から Lambda で流します
 - AppSync Events: ブラウザは API キーで購読のみ、発行は Lambda から IAM で。会場 Wi-Fi が切れても 10 秒ごとのポーリングで追いつきます
 - Amazon Bedrock: 翻訳 `us.amazon.nova-lite-v1:0`、まとめ `us.amazon.nova-pro-v1:0`（デプロイ時に変更可）
+- MCP サーバー（`/api/mcp`）は画面と同じ関数・同じロジックで動きます（下記）
 - Secrets Manager: 管理者パスワード、署名鍵、MCP 管理者トークン（デプロイ時に自動生成）
-- WAF は付けていません（一時的なイベントサイトでアイドルコストを避けるため）。CloudFront は従量課金です
+- スタックは 2 つです。メインの `CdkLoverStack`（us-west-2）と、CloudFront 用の ACM 証明書を発行する `CdkLoverUsEast1Stack`（us-east-1）。証明書は `crossRegionReferences` で受け渡します
+- VPC と WAF は使っていません（一時的なイベントサイトでアイドルコストを避けるため）。CloudFront は従量課金です
+- 以前ペイロード署名に使っていた Lambda@Edge（`SignPayloadHandler`）は、Web Function のオリジンでは CloudFront が受け付けないため外しました。CloudFront のレプリカ削除を待つため、関数自体はまだ us-east-1 のスタックに残っています
 
 ## synth 時のチェック
 
@@ -104,7 +149,7 @@ pnpm exec cdk deploy --all
 
 - 参加者トークンはブラウザと同じ匿名 ID として扱われるので、MCP で書いた意見を画面から編集でき、その逆もできます。有効期限は 14 日で、回のパスフレーズを変えるとその回のトークンはすべて無効になります。
 - 管理者トークンは Secrets Manager のシークレット `McpAdminToken` です。ローテートすると古いトークンは使えなくなります。
-- トークンは URL のパス `/api/mcp/<token>` で渡します。`Authorization` ヘッダーは使えません。CloudFront が Lambda Function URL を呼ぶとき（OAC + IAM 認証）に、自分の SigV4 署名で上書きするためです。
+- トークンは URL のパス `/api/mcp/<token>` で渡します。`Authorization` ヘッダーは使えません。CloudFront が Lambda Web Function を呼ぶとき（OAC + IAM 認証）に、自分の SigV4 署名で上書きするためです。
 - claude.ai / Claude Desktop のカスタムコネクタ、Claude Code のどれからでも接続できます。
 
 管理者として Claude Code から使う例:

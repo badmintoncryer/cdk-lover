@@ -12,6 +12,7 @@ const dict = {
   board: { ja: 'ボード', en: 'Board' },
   people: { ja: '参加者', en: 'People' },
   screen: { ja: 'スクリーン', en: 'Screen' },
+  architecture: { ja: '構成', en: 'Architecture' },
   sessions: { ja: 'セッション', en: 'Sessions' },
   noSessions: { ja: 'まだセッションがありません', en: 'No sessions yet' },
   'cat.good': { ja: '好きなところ', en: 'Love' },

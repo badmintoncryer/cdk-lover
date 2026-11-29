@@ -25,7 +25,12 @@ export default async function SessionLayout({
       <SiteHeader lang={lang} title={session.title}>
         <SessionNav
           sessionId={sessionId}
-          labels={{ board: t(lang, 'board'), people: t(lang, 'people'), screen: t(lang, 'screen') }}
+          labels={{
+            board: t(lang, 'board'),
+            people: t(lang, 'people'),
+            screen: t(lang, 'screen'),
+            architecture: t(lang, 'architecture'),
+          }}
         />
       </SiteHeader>
       <LiveRefresh sessionId={sessionId} bus={eventBusConfig()} />
