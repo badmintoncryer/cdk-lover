@@ -93,6 +93,7 @@ const dict = {
   enter: { ja: '開く', en: 'Enter' },
   statNotes: { ja: '意見', en: 'Posts' },
   statVotes: { ja: '+1', en: 'Votes' },
+  plusOne: { ja: '+1 する', en: '+1 this' },
   fullscreen: { ja: '全画面', en: 'Fullscreen' },
   rotateHint: {
     ja: 'スマホを横向きにすると全カテゴリを見やすくなります',
