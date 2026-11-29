@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/input';
 import { PublicNotice } from '@/components/PublicNotice';
 import { CATEGORIES, categoryLabel, t, type Category, type Lang } from '@/lib/i18n';
-import { MAX_BODY } from '@/lib/limits';
+import { bodyLength, MAX_BODY } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 import { CATEGORY_SELECTED, CategoryDot } from './categories';
 
@@ -22,10 +22,12 @@ export function Composer({ lang, sessionId, firstLove }: { lang: Lang; sessionId
   const [body, setBody] = useState('');
   const [pending, start] = useTransition();
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const length = bodyLength(body);
+  const over = length > MAX;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!body.trim() || pending) return;
+    if (!body.trim() || over || pending) return;
     start(async () => {
       const res = await createOpinion({ sessionId, category, body });
       if (!res.ok) {
@@ -85,13 +87,18 @@ export function Composer({ lang, sessionId, firstLove }: { lang: Lang; sessionId
             className={cn(
               'ml-auto text-xs tabular-nums sm:inline',
               // Phones have no room to spare, so the counter only appears once the limit is in sight.
-              body.length > MAX - 50 ? 'inline' : 'hidden',
-              body.length > MAX - 20 ? 'text-rose-600' : 'text-muted-foreground',
+              length > MAX - 60 ? 'inline' : 'hidden',
+              length > MAX - 20 ? 'text-rose-600' : 'text-muted-foreground',
             )}
           >
-            {body.length}/{MAX}
+            {length}/{MAX}
           </span>
-          <Button type="submit" size="lg" disabled={pending || !body.trim()} className="w-full sm:h-10 sm:w-auto">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={pending || over || !body.trim()}
+            className="w-full sm:h-10 sm:w-auto"
+          >
             <Send />
             {pending ? t(lang, 'posting') : t(lang, 'post')}
           </Button>

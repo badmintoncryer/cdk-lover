@@ -18,7 +18,7 @@ import {
   type SessionRow,
 } from '@/lib/data';
 import { notifySession } from '@/lib/events';
-import { LEGACY_MAX_BODY, MAX_BODY, maxEditBody } from '@/lib/limits';
+import { bodyLength, MAX_BODY, MAX_BODY_CHARS, maxEditBody } from '@/lib/limits';
 import { CATEGORIES } from '@/lib/i18n';
 import { normalizeProfileUrl } from '@/lib/profile';
 import { coreError } from './errors';
@@ -73,7 +73,12 @@ function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
 
 export const opinionInput = z.object({
   category: z.enum(CATEGORIES),
-  body: z.string().trim().min(1).max(MAX_BODY),
+  body: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_BODY_CHARS)
+    .refine((b) => bodyLength(b) <= MAX_BODY),
 });
 
 export async function createOpinion(p: Participant, input: z.infer<typeof opinionInput>): Promise<{ id: string }> {
@@ -105,7 +110,7 @@ export const opinionUpdateInput = z.object({
   opinionId: z.string().uuid(),
   category: z.enum(CATEGORIES),
   // Older posts may be up to the old cap; the real per-post bound is checked against the saved body.
-  body: z.string().trim().min(1).max(LEGACY_MAX_BODY),
+  body: z.string().trim().min(1).max(MAX_BODY_CHARS),
 });
 
 export async function updateOpinion(p: Participant, input: z.infer<typeof opinionUpdateInput>) {
@@ -115,7 +120,7 @@ export async function updateOpinion(p: Participant, input: z.infer<typeof opinio
   const where = and(eq(opinions.id, opinionId), eq(opinions.sessionId, sessionId), eq(opinions.authorKey, p.authorKey));
   const existing = await db.query.opinions.findFirst({ where });
   if (!existing) throw coreError('not found');
-  if (body.length > maxEditBody(existing.body)) throw coreError('invalid');
+  if (bodyLength(body) > maxEditBody(existing.body)) throw coreError('invalid');
   // Reuse the saved translation only when there is one; an untranslated post gets another try.
   const tr =
     existing.body === body && !isUntranslated(existing)
