@@ -111,7 +111,7 @@ describe('CDK Lovers stack', () => {
   test('webapp is a Web Function that only CloudFront can call', () => {
     template.hasResourceProperties('AWS::Lambda::WebFunctionEndpoint', {
       AuthType: 'IamAuth',
-      ScalingConfig: { MaxEnvironments: 50 },
+      ScalingConfig: { MaxEnvironments: 80 },
     });
     template.hasResourceProperties('AWS::CloudFront::OriginAccessControl', {
       OriginAccessControlConfig: Match.objectLike({

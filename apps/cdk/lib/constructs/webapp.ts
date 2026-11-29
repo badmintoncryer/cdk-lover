@@ -90,7 +90,7 @@ export interface WebappProps {
    * Measured: 30 attendees posting in the same second (each waiting ~1 s on the translation model)
    * hit 429 at 10 environments and passed at 20; idle environments are reclaimed.
    *
-   * @default 50
+   * @default 80
    */
   maxEnvironments?: number;
 }
@@ -232,7 +232,7 @@ export class Webapp extends Construct {
       // Only CloudFront (OAC, SigV4) may call it, like the Function URL before.
       authType: 'IamAuth',
       revisionWeights: [{ revisionId: revision.attrRevisionId, weight: 100 }],
-      scalingConfig: { maxEnvironments: props.maxEnvironments ?? 50 },
+      scalingConfig: { maxEnvironments: props.maxEnvironments ?? 80 },
     });
 
     const service = new CloudFrontWebFunctionService(this, 'Resource', {

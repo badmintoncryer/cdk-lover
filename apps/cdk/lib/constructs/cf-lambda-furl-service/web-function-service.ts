@@ -143,7 +143,12 @@ export class CloudFrontWebFunctionService extends Construct {
             Principal: { Service: 'cloudfront.amazonaws.com' },
             Action: 'lambda:InvokeWebFunctionEndpoint',
             Resource: props.endpointArn,
-            Condition: { ArnLike: { 'AWS:SourceArn': distribution.distributionArn } },
+            // Not this distribution's ARN: that would make the policy wait for the distribution
+            // update, and edges that already use the new origin got 403 for ~30 s in between.
+            Condition: {
+              StringEquals: { 'AWS:SourceAccount': Aws.ACCOUNT_ID },
+              ArnLike: { 'AWS:SourceArn': `arn:${Aws.PARTITION}:cloudfront::${Aws.ACCOUNT_ID}:distribution/*` },
+            },
           },
         ],
       },
