@@ -1,4 +1,4 @@
-import { StickyNote, ThumbsUp, Users } from 'lucide-react';
+import { StickyNote, Users } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Credit } from '@/components/Credit';
@@ -10,8 +10,10 @@ import { Markdown } from '@/components/Markdown';
 import { Logo } from '@/components/SiteHeader';
 import { LaneWall } from '@/components/board/LaneWall';
 import { ScreenNoteText } from '@/components/board/ScreenNoteText';
+import { ScreenVote } from '@/components/board/ScreenVote';
 import { CATEGORY_STYLE, CategoryDot } from '@/components/board/categories';
 import { getSession, listOpinions, type OpinionView } from '@/lib/data';
+import { keyFor } from '@/lib/identity';
 import { CATEGORIES, categoryLabel, isLang, t, type Lang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -45,7 +47,9 @@ export default async function ScreenPage({
   if (!session) notFound();
   const lang = isLang(sp.lang) ? sp.lang : 'en';
   const view = sp.view === 'summary' ? 'summary' : 'notes';
-  const opinions = await listOpinions(sessionId);
+  // The projector has no participant cookie; an attendee's own screen marks the notes they +1'd.
+  const opinions = await listOpinions(sessionId, { voterKey: await keyFor('vote') });
+  const canVote = session.status === 'open';
   const summary = lang === 'ja' ? session.summaryJa : session.summaryEn;
   const totalVotes = opinions.reduce((n, o) => n + o.votes, 0);
 
@@ -144,7 +148,7 @@ export default async function ScreenPage({
                   </h2>
                 ),
                 notes: items.length ? (
-                  items.map((o) => <Note key={o.id} o={o} lang={lang} />)
+                  items.map((o) => <Note key={o.id} o={o} lang={lang} sessionId={sessionId} canVote={canVote} />)
                 ) : (
                   <p className="text-[0.8em] text-slate-600">—</p>
                 ),
@@ -157,7 +161,7 @@ export default async function ScreenPage({
   );
 }
 
-function Note({ o, lang }: { o: OpinionView; lang: Lang }) {
+function Note({ o, lang, sessionId, canVote }: { o: OpinionView; lang: Lang; sessionId: string; canVote: boolean }) {
   const fresh = isFresh(o.createdAt);
   return (
     <article
@@ -168,12 +172,14 @@ function Note({ o, lang }: { o: OpinionView; lang: Lang }) {
       style={fresh ? { animation: 'note-in 400ms cubic-bezier(0.22, 1, 0.36, 1)' } : undefined}
     >
       {/* Votes float into the first line instead of costing each note a footer row. */}
-      {o.votes > 0 && (
-        <span className="float-right ml-[0.5em] inline-flex items-center gap-[0.2em] font-medium text-slate-700 tabular-nums">
-          <ThumbsUp className="size-[0.8em] text-slate-500" />
-          {o.votes}
-        </span>
-      )}
+      <ScreenVote
+        sessionId={sessionId}
+        opinionId={o.id}
+        votes={o.votes}
+        voted={o.votedByMe}
+        canVote={canVote}
+        label={t(lang, 'plusOne')}
+      />
       <ScreenNoteText moreLabel={t(lang, 'readMore')} lessLabel={t(lang, 'readLess')}>
         {fresh && (
           <span className="mr-[0.4em] align-[0.1em] text-[0.65em] font-semibold text-brand-ink uppercase">
