@@ -79,7 +79,7 @@ export async function translate(text: string): Promise<Translation> {
   const modelId = process.env.TRANSLATE_MODEL_ID;
   if (!modelId) return fallback;
   try {
-    // 400 chars of input needs far fewer output tokens; a low cap bounds "repeat this" prompt abuse.
+    // A post (at most 400 chars, legacy edits included) needs far fewer output tokens; a low cap bounds "repeat this" prompt abuse.
     const out = await converse(modelId, TRANSLATE_SYSTEM, text, 800);
     return fromModel(text, extractJson(out) as Partial<Translation>, fallbackLang);
   } catch (e) {

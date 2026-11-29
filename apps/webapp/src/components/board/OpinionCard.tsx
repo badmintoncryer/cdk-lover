@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import type { OpinionView } from '@/lib/data';
 import { CATEGORIES, categoryLabel, t, type Category, type Lang } from '@/lib/i18n';
+import { maxEditBody } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 import { CATEGORY_SELECTED, CATEGORY_STYLE, CategoryDot } from './categories';
 
@@ -87,7 +88,7 @@ export function OpinionCard({
               </button>
             ))}
           </div>
-          <Textarea rows={3} maxLength={400} value={body} onChange={(e) => setBody(e.target.value)} />
+          <Textarea rows={3} maxLength={maxEditBody(o.body)} value={body} onChange={(e) => setBody(e.target.value)} />
           <div className="flex gap-2">
             <Button
               size="sm"
