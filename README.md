@@ -22,43 +22,9 @@ AWS re:Invent のコミュニティセッション「CDK Lovers」専用の Web 
 
 アプリ内の「構成 / Architecture」タブ（`/s/<id>/architecture`）でも、同じ内容を日英で見られます。
 
-```mermaid
-flowchart LR
-  subgraph Clients["利用者"]
-    Browser["ブラウザ<br/>ボード・参加者一覧"]
-    Screen["スクリーン<br/>プロジェクター / 横向きスマホ"]
-    AI["AI アシスタント<br/>Claude・Kiro・Codex"]
-  end
+![CDK Lovers の構成図](apps/webapp/public/architecture-ja.svg)
 
-  subgraph Global["グローバル"]
-    R53["Route 53<br/>cdk-lovers.appnao.com"]
-    CF["CloudFront<br/>OAC（SigV4）"]
-  end
-
-  subgraph East["us-east-1 · CdkLoverUsEast1Stack"]
-    ACM["ACM 証明書"]
-  end
-
-  subgraph West["us-west-2 · CdkLoverStack"]
-    WF["Lambda Web Function<br/>Next.js（standalone）<br/>画面・Server Actions・/api/mcp"]
-    DSQL[("Aurora DSQL")]
-    BR["Amazon Bedrock<br/>Nova Lite 翻訳 / Nova Pro まとめ"]
-    EV["AppSync Events"]
-    SM["Secrets Manager"]
-    MIG["DSQL マイグレーション<br/>（Trigger + Lambda）"]
-  end
-
-  Browser & Screen -->|HTTPS| R53 --> CF
-  AI -->|"MCP（Streamable HTTP）"| CF
-  ACM -. 証明書 .-> CF
-  CF -->|"IAM 認証エンドポイント"| WF
-  WF --> DSQL
-  WF --> BR
-  WF --> SM
-  WF -->|"発行（IAM）"| EV
-  EV -.->|"WebSocket 購読（API キー）"| Browser & Screen
-  MIG --> DSQL
-```
+英語版: [architecture-en.svg](apps/webapp/public/architecture-en.svg)
 
 - Next.js (App Router) を Lambda Web Function で動かし、CloudFront から OAC（origin type `lambda`、SigV4 署名）で IAM 認証のエンドポイントを呼びます。Web Function は 1 つの環境が同時に多くのリクエストをさばくので、30 人以上が一斉にアクセスしてもスロットリングされません。CDK の L2 はまだないので、`CfnWebFunction` / `CfnWebFunctionRevision` / `CfnWebFunctionEndpoint` の L1 で書いています（`apps/cdk/lib/constructs/webapp.ts`）
 - `/_next/static/*` だけ CloudFront でキャッシュし、それ以外はキャッシュしません
