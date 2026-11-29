@@ -19,7 +19,7 @@ AWS re:Invent のコミュニティセッション「CDK Lovers」専用の Web 
 
 ## 構成
 
-- Next.js (App Router) on Lambda（Lambda Web Adapter）+ CloudFront（OAC + 署名用 Lambda@Edge）
+- Next.js (App Router) on Lambda Web Functions + CloudFront（OAC）
 - Aurora DSQL + Drizzle ORM（`cdk destroy` で削除されるよう `RemovalPolicy.DESTROY`）
 - AppSync Events: ブラウザは API キーで購読のみ、発行は Lambda から IAM で。会場 Wi-Fi が切れても 10 秒ごとのポーリングで追いつきます
 - Amazon Bedrock: 翻訳 `us.amazon.nova-lite-v1:0`、まとめ `us.amazon.nova-pro-v1:0`（デプロイ時に変更可）

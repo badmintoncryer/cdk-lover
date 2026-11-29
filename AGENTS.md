@@ -70,15 +70,17 @@ See `packages/db/README.md` for full usage. Key rules:
 
 ### Lambda environment
 
-The webapp runs on Lambda behind CloudFront via Lambda Web Adapter (response streaming). `next.config.ts` uses `output: 'standalone'`. Build-time env vars (prefixed `NEXT_PUBLIC_`) are injected via CDK `ContainerImageBuild` build args — they cannot be changed at runtime.
+The webapp runs as a Lambda Web Function (`AWS::Lambda::WebFunction*`, L1 only) behind CloudFront. A Web Function environment serves many requests at once and has its own quotas (vCPUs, requests/s), so it is not limited by the account's Lambda concurrency quota (10 on this new account). `next.config.ts` uses `output: 'standalone'`.
+
+- The Next.js build runs at `cdk synth` (local asset bundling in `webapp.ts`), not at deploy time, so it cannot see deploy-time values: the Event API endpoint and key reach the browser through `eventBusConfig()` at request time, never `NEXT_PUBLIC_*`. Bump `PACKAGE_FORMAT` in `webapp.ts` when `buildWebapp` changes: the asset hash does not see code under `apps/cdk`.
+- `buildWebapp` zips the package itself (`zip -y`). CDK's own zipping follows symlinks, which breaks pnpm's `node_modules` layout in the standalone output (`Cannot find module '@swc/helpers/...'`).
+- CloudFront reaches the `IamAuth` endpoint through an OAC with origin type `lambda` and signing behavior `always-amz-auth` (the only one allowed). Lambda@Edge origin triggers are rejected on such origins, so there is no payload signer.
+- Template tests set the `cdk-lover:skipWebappBuild` context to skip the Next.js build.
 
 Lambda@Edge function versions (`edge-function.ts`) are retained (`RemovalPolicy.RETAIN`) instead of deleted by CDK, since CloudFront replica deletion is asynchronous and premature deletion causes `DELETE_FAILED`. Retained versions accumulate over deploys and must be deleted manually (via the Lambda console/CLI, after confirming they are no longer replicated to any edge location) if cleanup is needed.
 
-### Container and bundle assets
+### Bundle assets
 
-Both container images are built from the repo root (`directory: join('..', '..')`) with `ignoreMode: IgnoreMode.DOCKER`, so the root `.dockerignore` governs what is staged. Without `IgnoreMode.DOCKER`, CDK applies its own ignore semantics and recursively copies `cdk.out` into the asset staging directory, which fails with `ENAMETOOLONG`.
-
-- The Dockerfiles run `pnpm install` without `--filter`. Under pnpm's strict `node_modules` layout, a filtered install omits transitive dependencies that esbuild needs to resolve while bundling.
 - esbuild emits `.mjs`. The bundle is ESM (`--format=esm`) and the packages do not set `"type": "module"`, so a `.js` extension would be loaded as CJS at Lambda runtime and fail.
 - `--external:@aws-sdk/*` does not match `@aws/*`. `@aws/aurora-dsql-node-postgres-connector` is bundled, not externalized — do not assume the AWS SDK exclusion covers it.
 

@@ -17,7 +17,7 @@ function synthMain(): Template {
   cdk.AssetStaging.clearAssetHashCache();
   fs.rmSync(outdir, { recursive: true, force: true });
 
-  const app = new cdk.App({ outdir });
+  const app = new cdk.App({ outdir, context: { 'cdk-lover:skipWebappBuild': true } });
   const virginia = new UsEast1Stack(app, 'VirginiaStack', {
     env: { account: '123456789012', region: 'us-east-1' },
     crossRegionReferences: true,

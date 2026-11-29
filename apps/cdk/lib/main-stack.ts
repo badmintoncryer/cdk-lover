@@ -14,6 +14,11 @@ import { DsqlMigrator } from './constructs/dsql-migrator/';
 import type { CustomDomain } from './us-east-1-stack';
 
 interface MainStackProps extends StackProps {
+  /**
+   * Unused since the webapp moved to a Web Function (CloudFront rejects Lambda@Edge origin triggers
+   * on its always-amz-auth origins). Still created in the us-east-1 stack: deleting it in the same
+   * deploy that detaches it fails while CloudFront still has replicas. Remove it in a later deploy.
+   */
   readonly signPayloadHandler: EdgeFunction;
 
   /**
@@ -111,7 +116,6 @@ export class MainStack extends Stack {
 
     const webapp = new Webapp(this, 'Webapp', {
       database,
-      signPayloadHandler: props.signPayloadHandler,
       accessLogBucket,
       eventBus,
       signingKey,

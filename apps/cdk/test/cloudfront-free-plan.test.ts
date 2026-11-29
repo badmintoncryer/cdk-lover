@@ -21,7 +21,7 @@ function getDistributionConfig(template: Template) {
 
 // Mirrors bin/cdk.ts (no WAF Web ACL: pay-as-you-go CloudFront).
 function synth() {
-  const app = new cdk.App();
+  const app = new cdk.App({ context: { 'cdk-lover:skipWebappBuild': true } });
   const virginia = new UsEast1Stack(app, 'UsEast1Stack', {
     env: { account, region: 'us-east-1' },
     crossRegionReferences: true,
