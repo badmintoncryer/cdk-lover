@@ -5,6 +5,7 @@ import { Credit } from '@/components/Credit';
 import { FullscreenButton } from '@/components/FullscreenButton';
 import { JoinQr } from '@/components/JoinQr';
 import { LiveRefresh } from '@/components/LiveRefresh';
+import { eventBusConfig } from '@/lib/event-bus-config';
 import { Markdown } from '@/components/Markdown';
 import { Logo } from '@/components/SiteHeader';
 import { LaneWall } from '@/components/board/LaneWall';
@@ -55,7 +56,7 @@ export default async function ScreenPage({
 
   return (
     <div data-screen className="flex h-dvh flex-col bg-[#0f1013] text-slate-100">
-      <LiveRefresh sessionId={sessionId} pollMs={8_000} />
+      <LiveRefresh sessionId={sessionId} bus={eventBusConfig()} pollMs={8_000} />
       {/* Sideways phones get one short row for header and controls so the notes keep the height. */}
       <div className="contents short:flex short:items-center short:gap-3 short:px-3 short:py-1.5">
         <header className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 pt-5 pb-3 short:shrink-0 short:flex-nowrap short:gap-x-3 short:p-0">
