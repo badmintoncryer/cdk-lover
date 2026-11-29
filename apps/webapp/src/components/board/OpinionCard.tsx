@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import type { OpinionView } from '@/lib/data';
 import { CATEGORIES, categoryLabel, t, type Category, type Lang } from '@/lib/i18n';
-import { maxEditBody } from '@/lib/limits';
+import { bodyLength, maxEditBody } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 import { CATEGORY_SELECTED, CATEGORY_STYLE, CategoryDot } from './categories';
 
@@ -33,6 +33,8 @@ export function OpinionCard({
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(o.body);
   const [category, setCategory] = useState<Category>(o.category as Category);
+  const editMax = maxEditBody(o.body);
+  const editLength = bodyLength(body);
   const [pending, start] = useTransition();
   const [voting, startVote] = useTransition();
   // +1 is the most frequent tap in the room; reflect it before the round trip on venue Wi-Fi.
@@ -88,12 +90,12 @@ export function OpinionCard({
               </button>
             ))}
           </div>
-          <Textarea rows={3} maxLength={maxEditBody(o.body)} value={body} onChange={(e) => setBody(e.target.value)} />
-          <div className="flex gap-2">
+          <Textarea rows={3} maxLength={editMax} value={body} onChange={(e) => setBody(e.target.value)} />
+          <div className="flex items-center gap-2">
             <Button
               size="sm"
               variant="dark"
-              disabled={pending || !body.trim()}
+              disabled={pending || editLength > editMax || !body.trim()}
               onClick={() =>
                 run(async () => {
                   const r = await updateOpinion({ sessionId, opinionId: o.id, category, body });
@@ -115,6 +117,16 @@ export function OpinionCard({
             >
               {t(lang, 'cancel')}
             </Button>
+            {editLength > editMax - 60 && (
+              <span
+                className={cn(
+                  'ml-auto text-xs tabular-nums',
+                  editLength > editMax - 20 ? 'text-rose-600' : 'text-slate-600',
+                )}
+              >
+                {editLength}/{editMax}
+              </span>
+            )}
           </div>
         </div>
       ) : (
