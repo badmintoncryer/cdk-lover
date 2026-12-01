@@ -4,6 +4,7 @@ import { Board } from '@/components/board/Board';
 import { JoinPanel } from '@/components/board/JoinPanel';
 import { McpPanel } from '@/components/board/McpPanel';
 import { OnboardingSteps } from '@/components/OnboardingSteps';
+import { SessionPhoto } from '@/components/SessionPhoto';
 import { getSession, listOpinions } from '@/lib/data';
 import { getLang, keyFor } from '@/lib/identity';
 import { t } from '@/lib/i18n';
@@ -25,6 +26,7 @@ export default async function BoardPage({ params }: { params: Promise<{ sessionI
 
   return (
     <div className="space-y-5">
+      <SessionPhoto lang={lang} sessionId={sessionId} />
       {!open && (
         <p className="flex items-center gap-2 rounded-xl border bg-secondary px-4 py-3 text-sm text-secondary-foreground">
           <Lock className="size-4 shrink-0" />

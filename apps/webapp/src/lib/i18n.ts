@@ -89,6 +89,7 @@ const dict = {
   searchPeople: { ja: '名前やひとことで検索', en: 'Search by name or intro' },
   readOnly: { ja: '閲覧のみ', en: 'Read-only' },
   open: { ja: '受付中', en: 'Open' },
+  sessionPhotoAlt: { ja: 'この回の参加者の集合写真', en: 'Group photo of this session' },
   closedShort: { ja: '終了', en: 'Closed' },
   enter: { ja: '開く', en: 'Enter' },
   statNotes: { ja: '意見', en: 'Posts' },
