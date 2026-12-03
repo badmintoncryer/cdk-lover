@@ -148,18 +148,6 @@
   }
 }
 
-/* A new note on the projector settles in once, so the room notices it without anything looping. */
-@keyframes note-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* The projector view is dark to the edges: a phone held sideways shows the page background beside
    the notch and in the overscroll, which was the light app background. */
 html:has([data-screen]),

@@ -119,9 +119,7 @@ export function PeopleList({ lang, people }: { lang: Lang; people: ProfileView[]
   const [q, setQ] = useState('');
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const list = needle ? people.filter((p) => `${p.name} ${p.intro}`.toLowerCase().includes(needle)) : people;
-    // Your own card first so you can check how others see it.
-    return [...list].sort((a, b) => Number(b.mine) - Number(a.mine));
+    return needle ? people.filter((p) => `${p.name} ${p.intro}`.toLowerCase().includes(needle)) : people;
   }, [people, q]);
 
   return (
@@ -152,13 +150,7 @@ export function PeopleList({ lang, people }: { lang: Lang; people: ProfileView[]
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {shown.map((p) => (
-            <li
-              key={p.id}
-              className={cn(
-                'flex gap-3 rounded-xl border bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]',
-                p.mine && 'border-slate-900/30',
-              )}
-            >
+            <li key={p.id} className="flex gap-3 rounded-xl border bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
               <span
                 className={cn(
                   'grid size-10 shrink-0 place-items-center rounded-full text-sm font-medium',
@@ -169,10 +161,7 @@ export function PeopleList({ lang, people }: { lang: Lang; people: ProfileView[]
                 {initials(p.name)}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate font-medium">{p.name}</span>
-                  {p.mine && <span className="text-xs text-muted-foreground">{t(lang, 'me')}</span>}
-                </div>
+                <div className="truncate font-medium">{p.name}</div>
                 {p.intro && <p className="mt-0.5 wrap-anywhere text-sm text-muted-foreground">{p.intro}</p>}
                 {(p.linkedinUrl || p.xUrl || p.githubUrl) && (
                   <div className="mt-3 flex flex-wrap gap-2">

@@ -1,7 +1,5 @@
 import { notFound } from 'next/navigation';
 import { SiteFooter } from '@/components/Credit';
-import { LiveRefresh } from '@/components/LiveRefresh';
-import { eventBusConfig } from '@/lib/event-bus-config';
 import { SessionNav } from '@/components/SessionNav';
 import { SiteHeader } from '@/components/SiteHeader';
 import { getSession } from '@/lib/data';
@@ -33,7 +31,6 @@ export default async function SessionLayout({
           }}
         />
       </SiteHeader>
-      <LiveRefresh sessionId={sessionId} bus={eventBusConfig()} />
       <main className="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:pt-6">{children}</main>
       <SiteFooter />
     </>
