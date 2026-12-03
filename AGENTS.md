@@ -33,11 +33,8 @@ cd apps/webapp && pnpm run dev
 
 ### Access model
 
-- No login for attendees. A random browser id (`cl_pid` cookie) is hashed per purpose with the signing key (`lib/crypto.ts` `purposeKey`) so opinions, votes and profiles cannot be linked to each other. Never store the raw id or join these keys.
-- Attendee and admin logic lives in `lib/core/participant.ts` / `lib/core/admin.ts`. They take the caller's identity as arguments and never read cookies, so both the browser (Server Actions) and the MCP endpoint call the same code. Cost guards (per-person / per-session caps, translation budget, open/closed checks) belong in `lib/core`, not in the callers.
-- Every attendee mutation in `app/actions.ts` must go through `requireJoined()`, which checks the per-session passphrase cookie. This is the AI cost guard: translation only runs behind it. The one exception is `toggleVote`: +1 is open to anyone viewing an open session; never let it reach an AI call.
-- Admin mutations in `app/admin/actions.ts` must go through `asAdmin()`, and `/api/admin/*` must call `isAdmin()`.
-- MCP (`app/api/mcp/[[...token]]/route.ts`, tools in `lib/mcp/server.ts`): a participant token (`lib/mcp-token.ts`, signed, bound to the session's passphrase hash) stands in for the passphrase cookie and carries the same anonymous browser id; the admin token is the `McpAdminToken` secret. Admin tools are registered only for the admin token, never listed for participants. The site is public (no IP allowlist), so `/api/mcp` must never answer without a valid token.
+- The event is over and the site is a read-only archive: no Server Action or route may write to the database. `app/actions.ts` only sets the language cookie, and `/api/mcp` answers 410. The admin page and the MCP server were removed on purpose; do not bring back write paths without the owner asking.
+- Stored opinions, votes and profiles carry per-purpose hashes of an anonymous browser id (`authorKey`, `voterKey`, `ownerKey`). Never send them to the browser or join them.
 
 ### Database
 
@@ -72,7 +69,7 @@ See `packages/db/README.md` for full usage. Key rules:
 
 The webapp runs as a Lambda Web Function (`AWS::Lambda::WebFunction*`, L1 only) behind CloudFront. A Web Function environment serves many requests at once and has its own quotas (vCPUs, requests/s), so it is not limited by the account's Lambda concurrency quota (10 on this new account). `next.config.ts` uses `output: 'standalone'`.
 
-- The Next.js build runs at `cdk synth` (local asset bundling in `webapp.ts`), not at deploy time, so it cannot see deploy-time values: the Event API endpoint and key reach the browser through `eventBusConfig()` at request time, never `NEXT_PUBLIC_*`. Bump `PACKAGE_FORMAT` in `webapp.ts` when `buildWebapp` changes: the asset hash does not see code under `apps/cdk`.
+- The Next.js build runs at `cdk synth` (local asset bundling in `webapp.ts`), not at deploy time, so it cannot see deploy-time values: read them from the environment at request time, never `NEXT_PUBLIC_*`. Bump `PACKAGE_FORMAT` in `webapp.ts` when `buildWebapp` changes: the asset hash does not see code under `apps/cdk`.
 - `buildWebapp` zips the package itself (`zip -y`). CDK's own zipping follows symlinks, which breaks pnpm's `node_modules` layout in the standalone output (`Cannot find module '@swc/helpers/...'`).
 - CloudFront reaches the `IamAuth` endpoint through an OAC with origin type `lambda` and signing behavior `always-amz-auth` (the only one allowed). Lambda@Edge origin triggers are rejected on such origins, so there is no payload signer.
 - Template tests set the `cdk-lover:skipWebappBuild` context to skip the Next.js build.
@@ -83,10 +80,6 @@ Lambda@Edge function versions (`edge-function.ts`) are retained (`RemovalPolicy.
 
 - esbuild emits `.mjs`. The bundle is ESM (`--format=esm`) and the packages do not set `"type": "module"`, so a `.js` extension would be loaded as CJS at Lambda runtime and fail.
 - `--external:@aws-sdk/*` does not match `@aws/*`. `@aws/aurora-dsql-node-postgres-connector` is bundled, not externalized — do not assume the AWS SDK exclusion covers it.
-
-### Real-time notifications
-
-Server → client push uses AppSync Events. Server-side: `notifySession()` → `sendEvent()` with IAM SigV4. Browsers subscribe with a public API key that the namespace handler limits to `/event-bus/public/*`; publishing is IAM-only. `LiveRefresh` also polls, so a missed event only delays an update.
 
 ## Documentation policy
 

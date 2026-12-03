@@ -6,7 +6,6 @@ import type { OpinionView } from '@/lib/data';
 import { CATEGORIES, categoryLabel, t, type Lang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { CategoryDot } from './categories';
-import { Composer } from './Composer';
 import { OpinionCard } from './OpinionCard';
 
 const chip = (active: boolean) =>
@@ -29,22 +28,7 @@ function ChipRow({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-export function Board({
-  lang,
-  sessionId,
-  canPost,
-  canVote,
-  opinions,
-  firstLove = false,
-}: {
-  lang: Lang;
-  sessionId: string;
-  canPost: boolean;
-  canVote: boolean;
-  opinions: OpinionView[];
-  /** The attendee has not posted a "Love" note yet: the composer frames itself as the warm-up step. */
-  firstLove?: boolean;
-}) {
+export function Board({ lang, opinions }: { lang: Lang; opinions: OpinionView[] }) {
   const [category, setCategory] = useState<string>('all');
   const [sort, setSort] = useState<'new' | 'top'>('new');
 
@@ -57,8 +41,6 @@ export function Board({
 
   return (
     <div className="space-y-4">
-      {canPost && <Composer lang={lang} sessionId={sessionId} firstLove={firstLove} />}
-
       <div className="space-y-2">
         <ChipRow label={t(lang, 'category')}>
           <button type="button" className={chip(category === 'all')} onClick={() => setCategory('all')}>
@@ -99,14 +81,11 @@ export function Board({
         <div className="rounded-xl border border-dashed bg-card/60 px-6 py-14 text-center">
           <StickyNote className="mx-auto size-6 text-muted-foreground" strokeWidth={1.5} aria-hidden />
           <p className="mt-3 font-medium">{opinions.length === 0 ? t(lang, 'empty') : t(lang, 'noMatch')}</p>
-          {opinions.length === 0 && canPost && (
-            <p className="mt-1 text-sm text-muted-foreground">{t(lang, 'emptyHint')}</p>
-          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((o) => (
-            <OpinionCard key={o.id} o={o} lang={lang} sessionId={sessionId} canVote={canVote} />
+            <OpinionCard key={o.id} o={o} lang={lang} />
           ))}
         </div>
       )}

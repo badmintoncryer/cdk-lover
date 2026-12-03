@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   // Required for pnpm workspace packages — Next.js standalone output does not
   // resolve symlinked workspace dependencies by default.
-  transpilePackages: ['@repo/db', '@repo/event-utils'],
+  transpilePackages: ['@repo/db'],
   experimental: {
     webpackBuildWorker: true,
     parallelServerBuildTraces: true,
@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
       allowedOrigins,
     },
   },
-  // Nothing here is meant to be framed (clickjacking on the admin page) or MIME-sniffed.
+  // Nothing here is meant to be framed or MIME-sniffed.
   async headers() {
     return [
       {

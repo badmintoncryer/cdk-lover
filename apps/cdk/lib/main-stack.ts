@@ -9,7 +9,6 @@ import { Construct } from 'constructs';
 import { Database } from './constructs/database';
 import { Webapp } from './constructs/webapp';
 import { EdgeFunction } from './constructs/cf-lambda-furl-service/edge-function';
-import { EventBus } from './constructs/event-bus/';
 import { DsqlMigrator } from './constructs/dsql-migrator/';
 import type { CustomDomain } from './us-east-1-stack';
 
@@ -33,16 +32,6 @@ interface MainStackProps extends StackProps {
    * @default No geographic restriction.
    */
   readonly geoRestriction?: GeoRestriction;
-
-  /**
-   * @default 'us.amazon.nova-lite-v1:0'
-   */
-  readonly translateModelId?: string;
-
-  /**
-   * @default 'us.amazon.nova-pro-v1:0'
-   */
-  readonly summaryModelId?: string;
 
   /**
    * Email that receives an AWS Budgets alert. The budget is skipped when unset.
@@ -85,21 +74,10 @@ export class MainStack extends Stack {
     });
 
     const database = new Database(this, 'Database');
-    const eventBus = new EventBus(this, 'EventBus');
 
-    // Signs the passphrase / admin cookies and salts the anonymous browser-id hashes.
-    const signingKey = new Secret(this, 'SigningKey', {
-      generateSecretString: { passwordLength: 48, excludePunctuation: true },
-      removalPolicy: RemovalPolicy.DESTROY,
-    });
-    const adminPassword = new Secret(this, 'AdminPassword', {
-      generateSecretString: { passwordLength: 20, excludePunctuation: true },
-      removalPolicy: RemovalPolicy.DESTROY,
-    });
-
-    // Bearer token for the admin tools of the MCP endpoint (/api/mcp). Only readable with AWS
-    // credentials of this account; rotate it to revoke.
-    const mcpAdminToken = new Secret(this, 'McpAdminToken', {
+    // The archive no longer reads it, but the stored anonymous keys were derived from it: deleting
+    // it would rule out ever linking a returning browser to its posts again.
+    new Secret(this, 'SigningKey', {
       generateSecretString: { passwordLength: 48, excludePunctuation: true },
       removalPolicy: RemovalPolicy.DESTROY,
     });
@@ -117,12 +95,6 @@ export class MainStack extends Stack {
     const webapp = new Webapp(this, 'Webapp', {
       database,
       accessLogBucket,
-      eventBus,
-      signingKey,
-      adminPassword,
-      mcpAdminToken,
-      translateModelId: props.translateModelId ?? 'us.amazon.nova-lite-v1:0',
-      summaryModelId: props.summaryModelId ?? 'us.amazon.nova-pro-v1:0',
       webAclId: props.webAclId,
       geoRestriction: props.geoRestriction,
       hostedZone,
@@ -151,11 +123,5 @@ export class MainStack extends Stack {
     }
 
     new CfnOutput(this, 'FrontendDomainName', { value: webapp.baseUrl });
-    new CfnOutput(this, 'AdminPasswordCommand', {
-      value: `aws secretsmanager get-secret-value --region ${this.region} --secret-id ${adminPassword.secretName} --query SecretString --output text`,
-    });
-    new CfnOutput(this, 'McpAdminTokenCommand', {
-      value: `aws secretsmanager get-secret-value --region ${this.region} --secret-id ${mcpAdminToken.secretName} --query SecretString --output text`,
-    });
   }
 }

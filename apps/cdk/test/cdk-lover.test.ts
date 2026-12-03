@@ -34,37 +34,12 @@ describe('CDK Lovers stack', () => {
     expect(Object.keys(template.findResources('AWS::Cognito::UserPool'))).toHaveLength(0);
   });
 
-  test('browsers subscribe with an API key, publishing is IAM-only', () => {
-    template.hasResourceProperties('AWS::AppSync::Api', {
-      EventConfig: Match.objectLike({
-        DefaultPublishAuthModes: [{ AuthType: 'AWS_IAM' }],
-        DefaultSubscribeAuthModes: [{ AuthType: 'API_KEY' }],
-      }),
-    });
-    expect(Object.keys(template.findResources('AWS::AppSync::ApiKey'))).toHaveLength(1);
-  });
-
-  test('webapp can call Bedrock and gets the model ids', () => {
-    template.hasResourceProperties('AWS::IAM::Policy', {
-      PolicyDocument: {
-        Statement: Match.arrayWith([Match.objectLike({ Action: 'bedrock:InvokeModel' })]),
-      },
-    });
+  test('archive: no event bus, no Bedrock access, no admin secrets', () => {
+    expect(Object.keys(template.findResources('AWS::AppSync::Api'))).toHaveLength(0);
     const json = JSON.stringify(template.toJSON());
-    // Scoped to the configured Nova models, never every foundation model in the account.
-    expect(json).not.toContain('foundation-model/*');
-    expect(json).toContain('::foundation-model/amazon.nova-lite-v1:0');
-    expect(json).toContain('::foundation-model/amazon.nova-pro-v1:0');
-    expect(json).toContain(':inference-profile/us.amazon.nova-lite-v1:0');
-    template.hasResourceProperties('AWS::Lambda::WebFunctionRevision', {
-      ServiceConfig: Match.objectLike({
-        EnvironmentVariables: Match.objectLike({
-          TRANSLATE_MODEL_ID: 'us.amazon.nova-lite-v1:0',
-          SUMMARY_MODEL_ID: 'us.amazon.nova-pro-v1:0',
-        }),
-      }),
-    });
-    expect(JSON.stringify(template.toJSON())).toContain('bedrock:InvokeModel');
+    expect(json).not.toContain('bedrock:');
+    expect(json).not.toContain('AdminPassword');
+    expect(json).not.toContain('McpAdminToken');
   });
 
   test('budget is only created when an email is given', () => {

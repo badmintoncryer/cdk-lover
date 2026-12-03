@@ -6,7 +6,6 @@ import { DockerImage, Fn, RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { CfnWebFunction, CfnWebFunctionEndpoint, CfnWebFunctionRevision } from 'aws-cdk-lib/aws-lambda';
 import { ManagedPolicy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
-import { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Asset } from 'aws-cdk-lib/aws-s3-assets';
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
@@ -16,11 +15,8 @@ import { IHostedZone } from 'aws-cdk-lib/aws-route53';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import { Database } from './database';
 import { CloudFrontWebFunctionService } from './cf-lambda-furl-service/web-function-service';
-import { EventBus } from './event-bus/';
 
 /** `us.amazon.nova-lite-v1:0` (inference profile) → `amazon.nova-lite-v1:0` (foundation model). */
-const foundationModel = (modelId: string) => modelId.replace(/^(us|eu|apac|global)\./, '');
-
 const repoRoot = join(__dirname, '..', '..', '..', '..');
 
 /**
@@ -81,12 +77,6 @@ function buildWebapp(outputDir: string, allowedOriginHost: string) {
 export interface WebappProps {
   database: Database;
   accessLogBucket: Bucket;
-  eventBus: EventBus;
-  signingKey: ISecret;
-  adminPassword: ISecret;
-  mcpAdminToken: ISecret;
-  translateModelId: string;
-  summaryModelId: string;
   webAclId?: string;
   geoRestriction?: GeoRestriction;
   /** Serve at the apex of this zone (with `certificate`). */
@@ -114,7 +104,7 @@ export class Webapp extends Construct {
   constructor(scope: Construct, id: string, props: WebappProps) {
     super(scope, id);
 
-    const { database, eventBus } = props;
+    const { database } = props;
     const stack = Stack.of(this);
 
     // Server Actions check the browser's Origin against these hosts.
@@ -174,25 +164,6 @@ export class Webapp extends Construct {
       managedPolicies: [ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole')],
     });
     database.grantConnect(role);
-    eventBus.api.grantPublish(role);
-    props.signingKey.grantRead(role);
-    props.adminPassword.grantRead(role);
-    props.mcpAdminToken.grantRead(role);
-    // Only the two configured models. A cross-region inference profile (us.*) routes to the
-    // foundation model in any US region, so the foundation-model ARN keeps a region wildcard.
-    const modelIds = [...new Set([props.translateModelId, props.summaryModelId])];
-    role.addToPolicy(
-      new PolicyStatement({
-        actions: ['bedrock:InvokeModel'],
-        resources: modelIds.flatMap((modelId) => [
-          `arn:${stack.partition}:bedrock:*::foundation-model/${foundationModel(modelId)}`,
-          ...(modelId === foundationModel(modelId)
-            ? []
-            : [stack.formatArn({ service: 'bedrock', resource: 'inference-profile', resourceName: modelId })]),
-        ]),
-      }),
-    );
-
     const functionName = `${stack.stackName}-webapp`.slice(0, 64);
     const logGroup = new LogGroup(this, 'HandlerLogs', {
       logGroupName: `/aws/lambda/web/${functionName}`,
@@ -212,17 +183,9 @@ export class Webapp extends Construct {
       },
       serviceConfig: {
         executionRoleArn: role.roleArn,
-        // CloudFront's origin read timeout is 60 s; the summary model call is the slowest request.
         timeoutSeconds: 180,
         environmentVariables: {
           DSQL_ENDPOINT: database.endpoint,
-          EVENT_HTTP_ENDPOINT: eventBus.httpEndpoint,
-          EVENT_API_KEY: eventBus.apiKey,
-          SIGNING_KEY_SECRET_ARN: props.signingKey.secretArn,
-          ADMIN_PASSWORD_SECRET_ARN: props.adminPassword.secretArn,
-          MCP_ADMIN_TOKEN_SECRET_ARN: props.mcpAdminToken.secretArn,
-          TRANSLATE_MODEL_ID: props.translateModelId,
-          SUMMARY_MODEL_ID: props.summaryModelId,
         },
         telemetryConfig: { loggingConfig: { logGroup: logGroup.logGroupName } },
       },

@@ -1,27 +1,18 @@
-import { StickyNote, Users } from 'lucide-react';
+import { StickyNote, ThumbsUp, Users } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Credit } from '@/components/Credit';
 import { FullscreenButton } from '@/components/FullscreenButton';
-import { JoinQr } from '@/components/JoinQr';
-import { LiveRefresh } from '@/components/LiveRefresh';
-import { eventBusConfig } from '@/lib/event-bus-config';
 import { Markdown } from '@/components/Markdown';
 import { Logo } from '@/components/SiteHeader';
 import { LaneWall } from '@/components/board/LaneWall';
 import { ScreenNoteText } from '@/components/board/ScreenNoteText';
-import { ScreenVote } from '@/components/board/ScreenVote';
 import { CATEGORY_STYLE, CategoryDot } from '@/components/board/categories';
 import { getSession, listOpinions, type OpinionView } from '@/lib/data';
-import { keyFor } from '@/lib/identity';
 import { CATEGORIES, categoryLabel, isLang, t, type Lang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
-
-/** Notes younger than this are marked new so the room notices fresh posts. */
-const NEW_MS = 2 * 60_000;
-const isFresh = (createdAt: string) => Date.now() - new Date(createdAt).getTime() < NEW_MS;
 
 const tab = (active: boolean) =>
   cn(
@@ -47,9 +38,7 @@ export default async function ScreenPage({
   if (!session) notFound();
   const lang = isLang(sp.lang) ? sp.lang : 'en';
   const view = sp.view === 'summary' ? 'summary' : 'notes';
-  // The projector has no participant cookie; an attendee's own screen marks the notes they +1'd.
-  const opinions = await listOpinions(sessionId, { voterKey: await keyFor('vote') });
-  const canVote = session.status === 'open';
+  const opinions = await listOpinions(sessionId);
   const summary = lang === 'ja' ? session.summaryJa : session.summaryEn;
   const totalVotes = opinions.reduce((n, o) => n + o.votes, 0);
 
@@ -61,7 +50,6 @@ export default async function ScreenPage({
 
   return (
     <div data-screen className="flex h-dvh flex-col bg-[#0f1013] text-slate-100">
-      <LiveRefresh sessionId={sessionId} bus={eventBusConfig()} pollMs={8_000} />
       {/* Sideways phones get one short row for header and controls so the notes keep the height. */}
       <div className="contents short:flex short:items-center short:gap-3 short:px-3 short:py-1.5">
         <header className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 pt-5 pb-3 short:shrink-0 short:flex-nowrap short:gap-x-3 short:p-0">
@@ -78,16 +66,6 @@ export default async function ScreenPage({
             <Stat label={t(lang, 'statNotes')} value={opinions.length} />
             <Stat label={t(lang, 'statVotes')} value={totalVotes} />
           </dl>
-          {/* Phones in hand have already joined, so the QR only takes room there (laptop windows keep it). */}
-          <div className="ml-auto flex items-center gap-4 rounded-2xl bg-white/[0.04] py-2 pr-2 pl-5 ring-1 ring-white/8 max-md:hidden short:hidden">
-            <div className="text-right">
-              <div className="text-xl font-medium">{t(lang, 'scanToJoin')}</div>
-              <div className="text-sm text-slate-400">
-                {lang === 'ja' ? 'スマホから意見を投稿・+1 しよう' : 'Share feedback & +1 from your phone'}
-              </div>
-            </div>
-            <JoinQr path={`/s/${sessionId}`} size={112} showUrl={false} />
-          </div>
         </header>
 
         <p className="mx-6 mb-3 rounded-lg bg-white/[0.05] px-3 py-2 text-sm text-slate-300 md:hidden landscape:hidden">
@@ -148,7 +126,7 @@ export default async function ScreenPage({
                   </h2>
                 ),
                 notes: items.length ? (
-                  items.map((o) => <Note key={o.id} o={o} lang={lang} sessionId={sessionId} canVote={canVote} />)
+                  items.map((o) => <Note key={o.id} o={o} lang={lang} />)
                 ) : (
                   <p className="text-[0.8em] text-slate-600">—</p>
                 ),
@@ -161,31 +139,22 @@ export default async function ScreenPage({
   );
 }
 
-function Note({ o, lang, sessionId, canVote }: { o: OpinionView; lang: Lang; sessionId: string; canVote: boolean }) {
-  const fresh = isFresh(o.createdAt);
+function Note({ o, lang }: { o: OpinionView; lang: Lang }) {
   return (
     <article
       className={cn(
         'mb-[0.5em] rounded-[0.45em] border border-t-[0.2em] px-[0.6em] py-[0.4em] text-slate-900',
         CATEGORY_STYLE[o.category],
       )}
-      style={fresh ? { animation: 'note-in 400ms cubic-bezier(0.22, 1, 0.36, 1)' } : undefined}
     >
       {/* Votes float into the first line instead of costing each note a footer row. */}
-      <ScreenVote
-        sessionId={sessionId}
-        opinionId={o.id}
-        votes={o.votes}
-        voted={o.votedByMe}
-        canVote={canVote}
-        label={t(lang, 'plusOne')}
-      />
+      {o.votes > 0 && (
+        <span className="float-right ml-[0.5em] inline-flex items-center gap-[0.2em] font-medium text-slate-700 tabular-nums">
+          <ThumbsUp className="size-[0.8em] text-slate-500" />
+          {o.votes}
+        </span>
+      )}
       <ScreenNoteText moreLabel={t(lang, 'readMore')} lessLabel={t(lang, 'readLess')}>
-        {fresh && (
-          <span className="mr-[0.4em] align-[0.1em] text-[0.65em] font-semibold text-brand-ink uppercase">
-            {t(lang, 'fresh')}
-          </span>
-        )}
         {lang === 'ja' ? o.bodyJa : o.bodyEn}
       </ScreenNoteText>
     </article>
